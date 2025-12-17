@@ -2,72 +2,88 @@
 
 namespace App\Http\Controllers;
 
-// use App\Models\Product;
-use App\Models\Supplier;
-use App\Models\Transaksi;
-use Illuminate\Http\Request;
+use App\Models\Category;
+use App\Models\Menu;
+use App\Models\Member;
+use App\Models\Promo;
+use App\Models\Transaction;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
     /**
-     * Menampilkan halaman utama dashboard dengan data ringkasan.
+     * Menampilkan halaman utama dashboard
      */
     public function index(): View
     {
-        // Gaya Instance: Buat objek untuk setiap model yang akan digunakan
-        $transactionModel = new Transaksi(); 
-        $productModel = new Product();
-        $supplierModel = new Supplier();
+        // ===============================
+        // 1. KPI / Summary Cards
+        // ===============================
 
-        // 1. Data untuk KPI Cards
-        // Menggunakan 'total_price' sesuai database
-        $pendapatanHariIni = $transaksiModel->whereDate('created_at', today())->sum('total_price');
-        $jumlahTransaksiHariIni = $transaksiModel->whereDate('created_at', today())->count();
-        $totalProduk = $productModel->count();
-        $totalSupplier = $supplierModel->count();
+        $pendapatanHariIni = Transaction::whereDate('created_at', today())
+            ->sum('total_price');
 
-        // 2. Data untuk Grafik Penjualan 7 Hari Terakhir
-        $salesData = $transactionModel->select(
+        $jumlahTransaksiHariIni = Transaction::whereDate('created_at', today())
+            ->count();
+
+        $totalMenu = Menu::count();
+        $totalMember = Member::count();
+        $totalKategori = Category::count();
+        $totalPromo = Promo::count();
+
+        // ===============================
+        // 2. Grafik Transaksi 7 Hari Terakhir
+        // ===============================
+
+        $salesData = Transaction::select(
                 DB::raw('DATE(created_at) as date'),
-                DB::raw('SUM(total_price) as total') 
+                DB::raw('SUM(total_price) as total')
             )
             ->where('created_at', '>=', now()->subDays(6))
             ->groupBy('date')
-            ->orderBy('date', 'ASC')
+            ->orderBy('date')
             ->get();
 
-        // Proses data untuk Chart.js 
+        // Inisialisasi tanggal (biar ga bolong)
         $chartLabels = [];
         $chartData = [];
+
         for ($i = 6; $i >= 0; $i--) {
-            $date = now()->subDays($i)->format('Y-m-d');
-            $chartLabels[] = now()->subDays($i)->format('D, d M'); // Format: Thu, 16 Oct
-            $chartData[$date] = 0;
+            $dateKey = now()->subDays($i)->format('Y-m-d');
+            $chartLabels[] = now()->subDays($i)->format('d M');
+            $chartData[$dateKey] = 0;
         }
-        foreach ($salesData as $data) {
-            $chartData[$data->date] = $data->total;
+
+        foreach ($salesData as $item) {
+            $chartData[$item->date] = $item->total;
         }
+
         $chartData = array_values($chartData);
 
+        // ===============================
+        // 3. Transaksi Terbaru
+        // ===============================
 
-        // 3. Data untuk Aktivitas Terbaru
-        // Relasi 'details.product' tetap valid jika Model Transaction sudah diupdate relasinya
-        $aktivitasTerbaru = $transaksiModel->with('details.product')
+        $transaksiTerbaru = Transaction::with(['member'])
             ->latest()
-            ->take(5) // Ambil 5 transaksi terakhir
+            ->take(5)
             ->get();
 
-        // 4. Kirim semua data ke view 
+        // ===============================
+        // 4. Kirim ke View Dashboard
+        // ===============================
+
         return view('dashboard', compact(
             'pendapatanHariIni',
             'jumlahTransaksiHariIni',
-            'totalProduk',
-            'totalSupplier',
+            'totalMenu',
+            'totalMember',
+            'totalKategori',
+            'totalPromo',
             'chartLabels',
             'chartData',
-            'aktivitasTerbaru'
+            'transaksiTerbaru'
         ));
     }
 }
