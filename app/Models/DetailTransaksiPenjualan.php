@@ -1,47 +1,38 @@
 <?php
 
-// app/Models/DetailTransaksiPenjualan.php
-
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-class DetailTransaksiPenjualan extends Model
+class TransactionDetail extends Model
 {
     use HasFactory;
-    
-    /**
-     * The attributes that are mass assignable.
-     *
-     * @var array<int, string>
-     */
+
+    protected $table = 'transaction_details';
+
     protected $fillable = [
-        'id_transaksi_penjualan',
-        'id_product',
-        'jumlah_pembelian',
-        'subtotal_harga',
+        'transaction_id',
+        'menu_id',
+        'quantity',
+        'price_snapshot', // Harga saat transaksi terjadi
+        'subtotal',       // quantity * price
     ];
 
     /**
-     * Mendefinisikan nama tabel secara eksplisit
+     * Relasi ke Transaksi Utama
      */
-    protected $table = 'detail_transaksi_penjualan';
-
-    /**
-     * Relasi "belongs-to": Setiap detail PASTI milik SATU Transaksi.
-     */
-    public function transaksi(): BelongsTo
+    public function transaction(): BelongsTo
     {
-        return $this->belongsTo(TransaksiPenjualan::class, 'id_transaksi_penjualan');
+        return $this->belongsTo(Transaction::class, 'transaction_id');
     }
 
     /**
-     * Relasi "belongs-to": Setiap detail merujuk ke SATU Produk.
+     * Relasi ke Menu (Produk)
      */
-    public function product(): BelongsTo
+    public function menu(): BelongsTo
     {
-        return $this->belongsTo(Product::class, 'id_product');
+        return $this->belongsTo(Menu::class, 'menu_id');
     }
 }

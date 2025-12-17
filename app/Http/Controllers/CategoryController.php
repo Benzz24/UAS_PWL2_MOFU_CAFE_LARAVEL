@@ -2,65 +2,48 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Category_product;
+use App\Models\Category; // Ubah dari Category_product
 use Illuminate\View\View;
-
-//import return type redirectResponse
 use Illuminate\Http\RedirectResponse;
-
 use Illuminate\Http\Request;
 
 class CategoryController extends Controller
 {
     /**
-    * index
-    *
-    * @return void
-    */
-    public function index() : View
+     * index
+     */
+    public function index(): View
     {
-        //get all categories
-        $category = new Category_product;
-        $categories = $category->get_category_product()->orderBy('id', 'asc')->paginate(10);
+        // Ganti 'products' menjadi 'menus' (sesuai relasi di model Category kamu)
+        $categories = Category::withCount('menus')
+                        ->orderBy('id', 'asc')
+                        ->paginate(10);
 
-        //render view with categories
+        // Sesuaikan folder view ke 'categories.index' (jamak)
         return view('category.index', compact('categories'));
     }
 
-    // ------------------------------------------------------------------
-    // CRUD
-    // ------------------------------------------------------------------
-
     /**
-    * create
-    *
-    * @return View
-    */
+     * create
+     */
     public function create(): View
     {
         return view('category.create');
     }
 
     /**
-    * store
-    * digunakan untuk insert data ke dalam database
-    *
-    * @param  Request $request
-    * @return RedirectResponse
-    */
+     * store
+     */
     public function store(Request $request): RedirectResponse
     {
-        // Validasi data input
-        $request->validate([
+        $validatedData = $request->validate([
             'name'        => 'required|min:3',
             'description' => 'nullable|string'
         ]);
 
-        // Simpan ke database
-        $category = new Category_product;
-        $insertCategory = $category->storeCategory($request);
+        $category = Category::create($validatedData);
 
-        if ($insertCategory) {
+        if ($category) {
             return redirect()->route('category.index')
                              ->with('success', 'Kategori berhasil ditambahkan!');
         }
@@ -70,71 +53,56 @@ class CategoryController extends Controller
     }
 
     /**
-    * edit
-    *
-    * @param mixed $id
-    * @return View
-    */
+     * edit
+     */
     public function edit(string $id): View
     {
-        $categoryModel = new Category_product;
-        $category = $categoryModel->get_category_product()->where('id', $id)->firstOrFail();
-
+        $category = Category::findOrFail($id);
         return view('category.edit', compact('category'));
     }
 
-
     /**
-    * update
-    *
-    * @param mixed $request
-    * @param mixed $id
-    * @return RedirectResponse
-    */
+     * update
+     */
     public function update(Request $request, $id): RedirectResponse
     {
-
-        //validasi form
-        $request->validate([
+        $validatedData = $request->validate([
             'name'        => 'required|min:3',
             'description' => 'nullable|string'
         ]);
 
-        $categoryModel = new Category_product;
-        $updateCategory = $categoryModel->updateCategory($id, $request);
+        $category = Category::findOrFail($id);
+        $category->update($validatedData);
 
-        return redirect()->route('category.index')->with(['success' => 'Data kategori berhasil diubah!']);
+        return redirect()->route('category.index')
+                         ->with('success', 'Data kategori berhasil diubah!');
     }
 
     /**
      * show
-     *
-     * @param mixed $id
-     * @return View
      */
     public function show($id): View
     {
-        $categoryModel = new Category_product;
-        $category = $categoryModel->get_category_product()->where('id', $id)->firstOrFail();
-
+        $category = Category::findOrFail($id);
         return view('category.show', compact('category'));
     }
 
     /**
      * destroy
-     * 
-     * @param mixed $id
-     * @return RedirectResponse
      */
-   public function destroy($id): RedirectResponse
-{
-    $deleted = \App\Models\Category_product::where('id', $id)->delete();
+    public function destroy($id): RedirectResponse
+    {
+        // Cek dulu apakah kategori ini masih dipakai oleh menu
+        $category = Category::withCount('menus')->findOrFail($id);
+        
+        if ($category->menus_count > 0) {
+            return redirect()->route('category.index')
+                             ->with('error', 'Gagal! Kategori ini masih digunakan oleh ' . $category->menus_count . ' menu.');
+        }
 
-    if ($deleted) {
-        return redirect()->route('category.index')->with('success', 'Data kategori berhasil dihapus!');
-    } else {
-        return redirect()->route('category.index')->with('error', 'Gagal menghapus data!');
+        $category->delete();
+
+        return redirect()->route('category.index')
+                         ->with('success', 'Data kategori berhasil dihapus!');
     }
-}
-
 }

@@ -3,6 +3,7 @@
 @section('title', 'Dashboard - Mofu Cafe')
 
 @section('content')
+
 <style>
     /* ====== DASHBOARD STYLING ====== */
     body {
@@ -15,41 +16,56 @@
         color: #1e293b;
     }
 
+     /* KPI CARD */
     .card.kpi-card {
         border-radius: 16px;
-        transition: transform 0.25s ease, box-shadow 0.25s ease;
+        background-color: #ffffff !important;
+        transition: all 0.3s ease;
     }
 
     .card.kpi-card:hover {
         transform: translateY(-5px);
         box-shadow: 0 8px 18px rgba(0, 0, 0, 0.1);
+        background: linear-gradient(135deg, #b87352, #d18863) !important;
     }
 
-    /* Icon bulat di KPI */
+    /* Icon KPI → kotak rounded */
     .icon-circle {
-        width: 50px;
-        height: 50px;
-        border-radius: 50%;
+        width: 48px;
+        height: 48px;
+        border-radius: 12px; /* dari bulat ke kotak */
         display: flex;
         align-items: center;
         justify-content: center;
         font-size: 22px;
-        margin-bottom: 10px;
         box-shadow: 0 4px 8px rgba(0, 0, 0, 0.08);
+        transition: all 0.3s ease;
     }
 
-    /* Kartu konten utama */
+    /* Text & icon berubah putih saat hover */
+    .card.kpi-card:hover .card-title,
+    .card.kpi-card:hover .card-subtitle {
+        color: #ffffff !important;
+    }
+
+    .card.kpi-card:hover .icon-circle {
+        background-color: rgba(255, 255, 255, 0.25) !important;
+        color: #ffffff !important;
+    }
+
+    /* Content card */
     .content-card {
         border-radius: 20px;
         border: none;
         box-shadow: 0 6px 18px rgba(0, 0, 0, 0.05);
     }
 
+
     /* Grafik */
     .chart-container {
         position: relative;
-        height: 350px;
-        max-height: 350px;
+        height: 280px;
+        max-height: 280px;
     }
 
     /* List Aktivitas */
@@ -89,13 +105,32 @@
             font-size: 20px;
         }
     }
+
+    .activity-card {
+    border: none;
+    border-radius: 20px;
+    margin-top: 24px;
+    padding-top: 0;
+    background-color: #fff;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.05);
+}
+
+.activity-amount {
+    background-color: #f3f4f6;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #374151;
+    white-space: nowrap;
+}  
 </style>
 
 {{-- Header Sambutan --}}
-<div class="mb-4">
-    <h5 class="fw-bold">Selamat Datang, Admin Mofu! 👋</h5>
+<div class="content-card">
+    <h5 class="fw-bold">Dashboard</h5>
     <p class="text-muted">Berikut adalah ringkasan aktivitas di Mofu Cafe hari ini.</p>
-</div>
+
 
 {{-- KPI Cards --}}
 <div class="row">
@@ -108,7 +143,9 @@
                     </div>
                     <div>
                         <h6 class="card-subtitle mb-1 text-muted">Pendapatan Hari Ini</h6>
-                        <h4 class="card-title mb-0 text-dark">Rp {{ number_format($pendapatanHariIni, 0, ',', '.') }}</h4>
+                        <h4 class="card-title mb-0 text-dark">
+                            Rp {{ number_format($pendapatanHariIni, 0, ',', '.') }}
+                        </h4>
                     </div>
                 </div>
             </div>
@@ -124,7 +161,9 @@
                     </div>
                     <div>
                         <h6 class="card-subtitle mb-1 text-muted">Transaksi Hari Ini</h6>
-                        <h4 class="card-title mb-0 text-dark">{{ $jumlahTransaksiHariIni }} Transaksi</h4>
+                        <h4 class="card-title mb-0 text-dark">
+                            {{ $jumlahTransaksiHariIni }} Transaksi
+                        </h4>
                     </div>
                 </div>
             </div>
@@ -140,7 +179,9 @@
                     </div>
                     <div>
                         <h6 class="card-subtitle mb-1 text-muted">Total Produk</h6>
-                        <h4 class="card-title mb-0 text-dark">{{ $totalProduk }} Jenis</h4>
+                        <h4 class="card-title mb-0 text-dark">
+                            {{ $totalProduk }} Jenis
+                        </h4>
                     </div>
                 </div>
             </div>
@@ -156,7 +197,9 @@
                     </div>
                     <div>
                         <h6 class="card-subtitle mb-1 text-muted">Total Supplier</h6>
-                        <h4 class="card-title mb-0 text-dark">{{ $totalSupplier }} Supplier</h4>
+                        <h4 class="card-title mb-0 text-dark">
+                            {{ $totalSupplier }} Supplier
+                        </h4>
                     </div>
                 </div>
             </div>
@@ -164,87 +207,89 @@
     </div>
 </div>
 
-{{-- Konten Utama: Grafik dan Aktivitas Terbaru --}}
-<div class="row">
-    <div class="col-lg-8 mb-4">
-        <div class="card content-card h-100">
-            <div class="card-body">
-                <h5 class="card-title fw-bold">Pendapatan 7 Hari Terakhir</h5>
-                <div class="chart-container">
-                    <canvas id="salesChart"></canvas>
-                </div>
+{{-- CHART & ACTIVITY --}}
+<div class="row g-4 align-items-stretch">
+    <div class="col-lg-8">
+        <div class="card content-card bg-white h-100">
+            <h6 class="fw-bold mb-3">Pendapatan 7 Hari Terakhir</h6>
+            <div class="chart-container">
+                <canvas id="salesChart"></canvas>
             </div>
         </div>
     </div>
 
-    <div class="col-lg-4 mb-4">
-        <div class="card content-card h-100">
-            <div class="card-body">
-                <h5 class="card-title fw-bold mb-3">Aktivitas Terbaru</h5>
-                <ul class="list-group list-group-flush">
-                    @forelse($aktivitasTerbaru as $aktivitas)
-                        <li class="list-group-item d-flex justify-content-between align-items-center px-0">
-                            <div>
-                                <p class="fw-semibold mb-0">Transaksi #{{ $aktivitas->id }}</p>
-                                <small class="text-muted">{{ count($aktivitas->details) }} item oleh {{ $aktivitas->nama_kasir }}</small>
+    <div class="col-lg-4 mt-lg-4">
+    <div class="card activity-card bg-white h-100">
+        <div class="card-body">
+            <h6 class="fw-bold mb-4">Aktivitas Terbaru</h6>
+
+            <ul class="list-unstyled">
+                @forelse($aktivitasTerbaru as $aktivitas)
+                    <li class="d-flex justify-content-between align-items-center mb-4">
+                        <div>
+                            <div class="fw-semibold">
+                                Transaksi #{{ $aktivitas->id }}
                             </div>
-                            <span class="badge bg-success-subtle text-success-emphasis rounded-pill">
-                                Rp {{ number_format($aktivitas->total_harga, 0, ',', '.') }}
-                            </span>
-                        </li>
-                    @empty
-                        <li class="list-group-item px-0">Tidak ada aktivitas terbaru.</li>
-                    @endforelse
-                </ul>
-            </div>
+                            <small class="text-muted">
+                                {{ count($aktivitas->details) }} item oleh {{ $aktivitas->nama_kasir }}
+                            </small>
+                        </div>
+
+                        <span class="activity-amount">
+                            Rp {{ number_format($aktivitas->total_harga, 0, ',', '.') }}
+                        </span>
+                    </li>
+                @empty
+                    <li class="text-muted">Tidak ada aktivitas terbaru.</li>
+                @endforelse
+            </ul>
         </div>
     </div>
 </div>
+
 @endsection
 
 @section('scripts')
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    const ctx = document.getElementById('salesChart');
-    new Chart(ctx, {
+    const canvas = document.getElementById('salesChart');
+    if (!canvas) {
+        console.error('Canvas salesChart tidak ditemukan');
+        return;
+    }
+
+    const labels = @json($chartLabels ?? []);
+    const data   = @json($chartData ?? []);
+
+    if (labels.length === 0 || data.length === 0) {
+        console.warn('Data chart kosong');
+        return;
+    }
+
+    new Chart(canvas.getContext('2d'), {
         type: 'bar',
         data: {
-            labels: @json($chartLabels),
+            labels: labels,
             datasets: [{
                 label: 'Pendapatan',
-                data: @json($chartData),
-                backgroundColor: 'rgba(75, 192, 192, 0.5)',
-                borderColor: 'rgba(75, 192, 192, 1)',
-                borderWidth: 1,
-                borderRadius: 5
+                data: data,
+                backgroundColor: 'rgba(75, 192, 192, 0.6)',
+                borderRadius: 6
             }]
         },
         options: {
             responsive: true,
             maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false }
+            },
             scales: {
                 y: {
                     beginAtZero: true,
                     ticks: {
-                        callback: function(value) {
-                            return 'Rp ' + value.toLocaleString('id-ID');
-                        }
-                    }
-                }
-            },
-            plugins: {
-                legend: { display: false },
-                tooltip: {
-                    callbacks: {
-                        label: function(context) {
-                            let label = context.dataset.label || '';
-                            if (label) label += ': ';
-                            if (context.parsed.y !== null) {
-                                label += 'Rp ' + context.parsed.y.toLocaleString('id-ID');
-                            }
-                            return label;
-                        }
+                        callback: value => 'Rp ' + value.toLocaleString('id-ID')
                     }
                 }
             }
